@@ -1,4 +1,4 @@
-#include "MAPL_Generic.h"
+#include "MAPL.h"
 
 !BOP
 
@@ -72,7 +72,7 @@ contains
      TYPE(ESMF_GridComp), INTENT(inout)  :: GC           ! Gridded component 
      CHARACTER(len=*),    INTENT(in)     :: GC_DT_LABEL  ! String to get the GridComp-specific timestep
 
-     REAL(ESMF_KIND_R4), POINTER, INTENT(out) :: LONS(:,:)    ! radians
+     REAL(ESMF_KIND_R8), POINTER, INTENT(out) :: LONS(:,:)    ! radians
      INTEGER,                     INTENT(out) :: RUN_DT       ! main timestep (seconds)
      INTEGER,                     INTENT(out) :: GC_DT        ! GridComp timestep (seconds)
      INTEGER, OPTIONAL,           INTENT(out) :: RC           ! Error code
@@ -103,7 +103,8 @@ contains
      CHARACTER(len=ESMF_MAXSTR)      :: IAm
      INTEGER                         :: STATUS
 
-     type (MAPL_MetaComp),  pointer  :: STATE
+     type(ESMF_Grid)                 :: grid
+     REAL(ESMF_KIND_R8), pointer     :: lats(:,:)
      TYPE (ESMF_Config)              :: CF
      REAL                            :: dt1, dt2
 
@@ -112,9 +113,9 @@ contains
 
     IAm = "OVP_init"
 
-    call MAPL_GetObjectFromGC ( GC, STATE, __RC__ )                   !  Get MAPL state
+    call MAPL_GridCompGet(GC, grid=grid, _RC)
 
-    call MAPL_Get( STATE, LONS=LONS, __RC__ )                         !  Get LONS
+    call mapl_GridGetCoordinates(grid, LONS, lats, _RC)        !  Get LONS
 
     call ESMF_GridCompGet ( GC, CONFIG=CF, __RC__ )                   !  Get Config
 
@@ -142,7 +143,7 @@ contains
 
 ! !ARGUMENTS
 
-     REAL,                 INTENT(IN)  :: LONS(:,:)      ! radians
+     REAL(ESMF_KIND_R8),   INTENT(IN)  :: LONS(:,:)      ! radians
      INTEGER,              INTENT(IN)  :: DELTA_TIME     ! seconds
      INTEGER,              INTENT(IN)  :: OVERPASS_HOUR
      INTEGER, ALLOCATABLE, INTENT(OUT) :: MASK(:,:)      ! timestep closest to local overpass time, packed in hr/min/sec
@@ -222,7 +223,7 @@ contains
        iM = VAL/60
        iS = VAL - iM*60
 !      PRINT "(I2,'h ',I2,'m ',I2,'s  ')",iH,iM,iS
-       CALL MAPL_PackTime(VAL,iH,iM,iS)
+       VAL = MAPL_PackedTimeCreate(iH,iM,iS)
        MASK(I,J) = VAL
      ENDDO
      ENDDO
@@ -300,7 +301,7 @@ contains
      IHR = IHR - EXTRA_DAYS*24
 
    ! Pack the new time
-     call MAPL_PackTime(ans,IHR,IMN,ISC)
+     ans = MAPL_PackedTimeCreate(IHR,IMN,ISC)
 
      OVP_end_of_timestep_hms = ans
 
