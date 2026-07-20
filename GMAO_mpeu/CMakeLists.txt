@@ -1,6 +1,7 @@
 esma_set_this()
 
-add_subdirectory(mpi0)
+# GCHP: do not build mpi0
+#add_subdirectory(mpi0)
 
 set(srcs
   get_zeits.c
