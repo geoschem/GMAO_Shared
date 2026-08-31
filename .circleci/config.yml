@@ -1,42 +1,58 @@
 version: 2.1
 
+# Anchors in case we need to override the defaults from the orb
+#baselibs_version: &baselibs_version v8.32.0
+#bcs_version: &bcs_version v12.0.0
+
 orbs:
-  circleci-tools: geos-esm/circleci-tools@0.10.0
+  ci: geos-esm/circleci-tools@5
 
 workflows:
   build-test:
     jobs:
-      - build-GEOSgcm:
+      # Build GEOSgcm
+      - ci/build:
           name: build-GEOSgcm-on-<< matrix.compiler >>
+          context:
+            - docker-hub-creds
           matrix:
             parameters:
               compiler: [gfortran, ifort]
-          context:
-            - docker-hub-creds
+          #baselibs_version: *baselibs_version
+          repo: GEOSgcm
+          checkout_fixture: true
+          mepodevelop: false
+          fixture_branch: release/MAPL-v3
+          persist_workspace: false # Needs to be true to run fv3/gcm experiment, costs extra
 
-jobs:
-  build-GEOSgcm:
-    parameters:
-      compiler:
-        type: string
-    executor:
-      name: circleci-tools/<< parameters.compiler >>
-      resource_class: large
-    working_directory: /root/project
-    steps:
-      - run:
-          name: "GMAO_Shared branch"
-          command: echo ${CIRCLE_BRANCH}
-      - circleci-tools/versions:
-          compiler: << parameters.compiler >>
-      - circleci-tools/checkout_fixture
-      - circleci-tools/mepoclone
-      - circleci-tools/mepodevelop
-      - circleci-tools/checkout_if_exists
-      - circleci-tools/cmake:
-          compiler: << parameters.compiler >>
-      - circleci-tools/buildinstall
-      - circleci-tools/compress_artifacts
-      - store_artifacts:
-          path: /logfiles
-
+      ######################################################
+      # # Run AMIP GCM (1 hour, no ExtData)                #
+      # - ci/run_gcm:                                      #
+      #     name: run-GCM-on-<< matrix.compiler >>         #
+      #     context:                                       #
+      #       - docker-hub-creds                           #
+      #     matrix:                                        #
+      #       parameters:                                  #
+      #         compiler: [gfortran, ifort]                #
+      #     requires:                                      #
+      #       - build-GEOSgcm-on-<< matrix.compiler >>     #
+      #     repo: GEOSgcm                                  #
+      #     #baselibs_version: *baselibs_version           #
+      #     #bcs_version: *bcs_version                     #
+      #                                                    #
+      # # Run Coupled GCM (1 hour, no ExtData)             #
+      # - ci/run_gcm:                                      #
+      #     name: run-coupled-GCM-on-<< matrix.compiler >> #
+      #     context:                                       #
+      #       - docker-hub-creds                           #
+      #     matrix:                                        #
+      #       parameters:                                  #
+      #         compiler: [ifort]                          #
+      #     requires:                                      #
+      #       - build-GEOSgcm-on-<< matrix.compiler >>     #
+      #     repo: GEOSgcm                                  #
+      #     #baselibs_version: *baselibs_version           #
+      #     #bcs_version: *bcs_version                     #
+      #     gcm_ocean_type: MOM6                           #
+      #     change_layout: false                           #
+      ######################################################

@@ -3,20 +3,15 @@ string (REPLACE GMAO_gfio_ "" precision ${this})
 
 
 set (srcs
-  gfio.f
+  gfio.F
   gfioCF.F
   diffdate.f
   getdate.f
   timesubs.f
-  gfioutil.f
+  gfioutil.F
   m_GFIO_GetFld.f
-  m_GFIO_PutFld.f
+  m_GFIO_PutFld.F
   )
-
-set_source_files_properties (gfio.f PROPERTIES COMPILE_FLAGS ${PP})
-set_source_files_properties (gfioutil.f PROPERTIES COMPILE_FLAGS ${PP})
-set_source_files_properties (m_GFIO_PutFld.f PROPERTIES COMPILE_FLAGS ${PP})
-
 
 # Need to build r4 and r8 versions.  See details at bottom
 esma_add_library (${this} SRCS ${srcs} DEPENDENCIES GMAO_mpeu esmf NetCDF::NetCDF_Fortran)
@@ -46,22 +41,23 @@ include_directories (${include_${this}})
 include_directories (${INC_NETCDF})
 include_directories (${NETCDF_F77_INCLUDE_DIR})
 
-if (USE_F2PY)
-   if (precision STREQUAL "r4")
-      find_package(F2PY2)
-      if (F2PY2_FOUND)
-         esma_add_f2py2_module(GFIO_ SOURCES GFIO_py.F90
-            DESTINATION lib/Python
-            ONLY gfioopen gfiocreate gfiodiminquire gfioinquire
-            gfiogetvar gfiogetvart gfioputvar gfiogetbegdatetime
-            gfiointerpxy gfiointerpnn gfiocoordnn gfioclose
-            LIBRARIES GMAO_gfio_r4
-            INCLUDEDIRS ${CMAKE_CURRENT_BINARY_DIR} ${CMAKE_BINARY_DIR}/lib ${include_${this}}
-            USE_MPI USE_NETCDF
-            )
-         add_dependencies(GFIO_ ${this})
-      endif ()
-   endif ()
+if (precision STREQUAL "r4")
+  if (USE_F2PY)
+    find_package(F2PY3)
+    if (F2PY3_FOUND)
+      # Using add_ here as the import test threw an SSL error on GMAO desktop
+      esma_add_f2py3_module(GFIO_ SOURCES GFIO_py.F90
+        DESTINATION lib/Python
+        ONLY gfioopen gfiocreate gfiodiminquire gfioinquire
+        gfiogetvar gfiogetvart gfioputvar gfiogetbegdatetime
+        gfiointerpxy gfiointerpnn gfiocoordnn gfioclose
+        LIBRARIES GMAO_gfio_r4
+        INCLUDEDIRS ${CMAKE_CURRENT_BINARY_DIR} ${CMAKE_BINARY_DIR}/lib ${include_${this}}
+        USE_MPI USE_NETCDF
+        )
+      add_dependencies(GFIO_ ${this})
+    endif ()
+  endif ()
 endif ()
 
 ecbuild_add_executable(TARGET GFIO_mean_${precision}.x SOURCES GFIO_mean.f90 LIBS GMAO_gfio_${precision} )
